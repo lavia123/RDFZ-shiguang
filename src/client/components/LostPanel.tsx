@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api, message } from "../api";
 import type { LostPost } from "../../shared/lost";
 import { appUrl } from "../paths";
+import { ZoomablePhoto } from "./PhotoLightbox";
 import { simplifyDescription } from "../simplify";
 import { formatReviewIssue } from "../../shared/review-labels";
 import type { ReviewIssue } from "../../shared/identity";
@@ -339,7 +340,11 @@ export function LostPanel({ active, notify, aiConfigured }: Props) {
                 {batchLabel(post)}
               </p>
               {post.image ? (
-                <img src={appUrl(post.image)} alt="" className="thumb" />
+                <ZoomablePhoto
+                  src={appUrl(post.image)}
+                  alt=""
+                  className="thumb"
+                />
               ) : null}
             </div>
             {post.status === "open" ? (

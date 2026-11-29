@@ -589,7 +589,6 @@ textarea {
   border-radius: 18px;
   overflow: hidden;
   text-align: left;
-  cursor: pointer;
   box-shadow: 0 10px 30px rgba(26, 42, 46, 0.08);
   border: 1px solid var(--line);
   transition:
@@ -686,7 +685,15 @@ textarea {
   flex-shrink: 0;
 }
 .item-body {
+  display: block;
+  width: 100%;
   padding: 16px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 .item-body h3 {
   font-family: var(--font-display);
@@ -849,12 +856,55 @@ textarea {
   min-height: 0;
   overflow: auto;
 }
+.photo-zoom-trigger {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  font: inherit;
+}
+.photo-zoom-trigger img {
+  display: block;
+}
+.photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 16, 18, 0.88);
+  cursor: zoom-out;
+}
+.photo-lightbox img {
+  max-width: min(100%, 1200px);
+  max-height: 92vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+}
+.modal-panel .photo-zoom-trigger {
+  width: 100%;
+}
 .modal-panel img {
   width: 100%;
   aspect-ratio: 16 / 9;
   max-height: 220px;
   object-fit: cover;
   background: #dfecea;
+}
+.photo-zoom-trigger.message-photo {
+  width: 100%;
+  margin-top: 12px;
+}
+.photo-zoom-trigger.message-photo img {
+  width: 100%;
+  border-radius: 12px;
+  max-height: 240px;
+  object-fit: cover;
 }
 .modal-body {
   padding: 22px;

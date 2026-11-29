@@ -103,7 +103,7 @@ export function LoginRequired({ open, session, onClose, onChanged }: Props) {
           {local || adminForm
             ? mode === "admin"
               ? "管理员登录"
-              : "登录拾光"
+              : "登录拾光驿站"
             : "请先登录"}
         </div>
 

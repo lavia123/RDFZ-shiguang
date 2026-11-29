@@ -57,7 +57,7 @@ export async function api<T>(
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
-    throw new Error("连不上服务器，请确认拾光服务已启动", { cause: err });
+    throw new Error("连不上服务器，请确认拾光驿站服务已启动", { cause: err });
   }
   const data = (await response.json().catch(() => ({}))) as T & {
     error?: string;

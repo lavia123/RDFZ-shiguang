@@ -4,6 +4,7 @@ import type { Item } from "../../shared/types";
 import type { SessionView } from "../../shared/identity";
 import { formatTime, formatContactWay } from "../utils";
 import { StatusBadge, ViewLogs } from "./ItemCards";
+import { ZoomablePhoto } from "./PhotoLightbox";
 import { api, message } from "../api";
 import { CLAIM_DISPUTE_OPTION } from "../../shared/messages";
 export type DetailAction =
@@ -95,7 +96,7 @@ export function DetailModal({
         aria-labelledby="detailTitle"
       >
         <div className="modal-scroll" ref={scrollRef}>
-        <img id="detailImg" alt="物品照片" src={appUrl(item.image)} />
+        <ZoomablePhoto id="detailImg" alt="物品照片" src={appUrl(item.image)} />
         <div className="modal-body">
           <div id="detailBadge">
             <StatusBadge item={item} />

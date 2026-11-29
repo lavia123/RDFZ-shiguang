@@ -1,6 +1,7 @@
 import { appUrl } from "../paths";
 import type { Item, ViewLog } from "../../shared/types";
 import { formatTime } from "../utils";
+import { ZoomablePhoto } from "./PhotoLightbox";
 export function StatusBadge({ item }: { item: Item }) {
   const claimed = item.status === "claimed";
   const withdrawn = item.status === "withdrawn";
@@ -43,13 +44,15 @@ export function ItemCard({
   onOpen: (id: string) => void;
 }) {
   return (
-    <button
-      type="button"
+    <article
       className={"item-card" + (item.status === "claimed" ? " claimed" : "")}
-      onClick={() => onOpen(item.id)}
     >
-      <img src={appUrl(item.image)} alt={item.description} />
-      <div className="item-body">
+      <ZoomablePhoto src={appUrl(item.image)} alt={item.description} />
+      <button
+        type="button"
+        className="item-body"
+        onClick={() => onOpen(item.id)}
+      >
         <StatusBadge item={item} />
         {item.highValue && (
           <>
@@ -65,8 +68,8 @@ export function ItemCard({
           <br />
           {formatTime(item.createdAt)}
         </div>
-      </div>
-    </button>
+      </button>
+    </article>
   );
 }
 interface HistoryProps {
@@ -90,7 +93,7 @@ export function HistoryPanel({ active, items, onEdit, onDelete }: HistoryProps) 
       <div className="history-list" id="historyList">
         {items.map((item) => (
           <article className="history-card" key={item.id}>
-            <img src={appUrl(item.image)} alt={item.description} />
+            <ZoomablePhoto src={appUrl(item.image)} alt={item.description} />
             <div>
               <StatusBadge item={item} />
               {item.highValue && <div className="badge badge-locked">高价值</div>}
@@ -175,7 +178,7 @@ export function AdminPanel({
       <div className="history-list" id="adminList">
         {items.map((item) => (
           <article className="admin-card" key={item.id}>
-            <img src={appUrl(item.image)} alt={item.description} />
+            <ZoomablePhoto src={appUrl(item.image)} alt={item.description} />
             <div>
               <StatusBadge item={item} />{" "}
               {item.highValue && <div className="badge badge-locked">高价值</div>}

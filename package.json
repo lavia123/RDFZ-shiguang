@@ -2,7 +2,7 @@
   "name": "rdfz-shiguang",
   "version": "0.1.0",
   "private": true,
-  "description": "拾光校园失物招领",
+  "description": "拾光驿站校园失物招领",
   "type": "module",
   "packageManager": "pnpm@11.1.2",
   "engines": {

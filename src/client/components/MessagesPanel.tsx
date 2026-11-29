@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, message } from "../api";
 import type { MatchMessageView } from "../../shared/messages";
 import { appUrl } from "../paths";
+import { ZoomablePhoto } from "./PhotoLightbox";
 
 interface Props {
   active: boolean;
@@ -124,7 +125,11 @@ export function MessagesPanel({
               </p>
             </div>
             {msg.itemImage ? (
-              <img src={appUrl(msg.itemImage)} alt="" className="thumb" />
+              <ZoomablePhoto
+                src={appUrl(msg.itemImage)}
+                alt=""
+                className="thumb"
+              />
             ) : null}
           </article>
         ))}
@@ -165,16 +170,10 @@ export function MessagesPanel({
               </p>
             ) : null}
             {selected.itemImage ? (
-              <img
+              <ZoomablePhoto
                 src={appUrl(selected.itemImage)}
                 alt=""
-                style={{
-                  width: "100%",
-                  borderRadius: 12,
-                  marginTop: 12,
-                  maxHeight: 240,
-                  objectFit: "cover",
-                }}
+                className="message-photo"
               />
             ) : null}
             {selected.stale ? (

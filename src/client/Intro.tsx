@@ -28,7 +28,7 @@ export default function Intro() {
       form.reset();
       setStatus({ text: "已收到，谢谢你的反馈！", error: false });
     } catch {
-      setStatus({ text: "提交失败，请检查拾光服务连接后重试。", error: true });
+      setStatus({ text: "提交失败，请检查拾光驿站服务连接后重试。", error: true });
     } finally {
       working.current = false;
     }
@@ -38,7 +38,7 @@ export default function Intro() {
       <header className="hero">
         <div className="hero-bg" aria-hidden="true"></div>
         <div className="hero-content">
-          <p className="brand">拾光</p>
+          <p className="brand">拾光驿站</p>
           <p className="topic">课题：失物招领网站</p>
           <p className="hero-lead">
             面向校园的失物招领共享站点——同学打开同一网址即可发布、浏览、对接，让遗失物品更快回到主人手中。
@@ -72,7 +72,7 @@ export default function Intro() {
             </li>
             <li>
               <span className="meta-k">产品名</span>
-              <span className="meta-v">拾光 · 校园失物招领</span>
+              <span className="meta-v">拾光驿站 · 校园失物招领</span>
             </li>
             <li>
               <span className="meta-k">组员</span>
@@ -161,7 +161,7 @@ export default function Intro() {
               打开仓库
             </a>
             <a className="btn btn-ghost" href={appUrl("/")}>
-              进入拾光站点
+              进入拾光驿站
             </a>
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function Intro() {
               ></textarea>
             </label>
             <p className="form-hint">
-              提交后数据保存在本站服务器（需先启动拾光服务）。
+              提交后数据保存在本站服务器（需先启动拾光驿站服务）。
             </p>
             <button className="btn btn-primary" type="submit">
               发送反馈
@@ -223,7 +223,7 @@ export default function Intro() {
       </section>
 
       <footer>
-        <p className="brand-mini">拾光</p>
+        <p className="brand-mini">拾光驿站</p>
         <p>课题「失物招领网站」· 组员 唐誉庭、任韵洁</p>
       </footer>
     </div>

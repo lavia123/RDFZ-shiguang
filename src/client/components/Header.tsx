@@ -38,7 +38,7 @@ export function Header({
         title="回到招领列表"
         onClick={() => onPanel(kiosk ? "found" : "browse")}
       >
-        拾光
+        拾光驿站
       </button>
       <div className="header-right">
         <span

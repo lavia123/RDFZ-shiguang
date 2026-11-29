@@ -83,7 +83,7 @@ test("publishes, edits, filters and deletes using the signed-in student flow", a
   await page.locator('[data-panel="browse"]').click();
   await page.locator("#searchInput").fill("浏览器测试已修改");
   await expect(page.locator(".item-card")).toHaveCount(1);
-  await page.locator(".item-card").click();
+  await page.locator(".item-card .item-body").click();
   await expect(page.locator("#detailTitle")).toHaveText("浏览器测试已修改");
   await page.locator("#closeDetail").click();
   await page.locator("#searchInput").fill("没有这个测试物品");
@@ -163,6 +163,7 @@ test("student registers an ordinary claim and admin records the real claimant", 
   await claimant
     .locator(".item-card")
     .filter({ hasText: "管理测试物品" })
+    .locator(".item-body")
     .click();
   await claimant.locator("#btnSelfClaim").click();
   await expect(claimant.locator("#detailClaimInfo")).toContainText("本人登记");

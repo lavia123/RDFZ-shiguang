@@ -127,7 +127,7 @@ try {
           return;
         }
         if (scope.actor.kind === "guest")
-          throw new HttpError(401, "请先登录后使用拾光");
+          throw new HttpError(401, "请先登录后使用拾光驿站");
         const runtime = await businessFor(
           path.join(scope.dataRoot, "shiguang-platform"),
         );
@@ -210,7 +210,7 @@ try {
     config.production && !process.env.RDFZ_LESSON_ID ? "0.0.0.0" : "127.0.0.1",
     () =>
       console.log(
-        `拾光已启动：http://localhost:${config.port}\n数据目录：${config.dataDir}\nAI：${config.aiKey ? "DeepSeek 已配置" : "未配置，支持手动填写"}\n身份：${platform ? "平台身份" : development ? "本地测试身份（独立测试数据）" : "独立浏览模式"}`,
+        `拾光驿站已启动：http://localhost:${config.port}\n数据目录：${config.dataDir}\nAI：${config.aiKey ? "DeepSeek 已配置" : "未配置，支持手动填写"}\n身份：${platform ? "平台身份" : development ? "本地测试身份（独立测试数据）" : "独立浏览模式"}`,
       ),
   );
   let stopping = false;
