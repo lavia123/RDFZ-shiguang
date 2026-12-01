@@ -329,7 +329,7 @@ function Workspace({
             }}
             onDelete={(item) => void remove(item)}
           />
-          {session.kind === "student" && (
+          {(session.kind === "student" || session.kind === "visitor") && (
             <LostPanel
               active={panel === "lost"}
               notify={notify}

@@ -128,6 +128,7 @@ try {
         }
         if (scope.actor.kind === "guest")
           throw new HttpError(401, "请先登录后使用拾光");
+        if(!scope.dataRoot)throw new HttpError(401,"请先通过平台选择身份");
         const runtime = await businessFor(
           path.join(scope.dataRoot, "shiguang-platform"),
         );

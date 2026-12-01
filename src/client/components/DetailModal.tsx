@@ -53,7 +53,7 @@ export function DetailModal({
     if (scrollRef.current) scrollRef.current.scrollTop = scrollAtOpen.current;
   }, []);
   const admin = session.kind === "admin";
-  const student = session.kind === "student";
+  const student = (session.kind === "student" || session.kind === "visitor");
   const open = item.status === "open";
   async function run(action: DetailAction, body?: unknown) {
     if (working.current) return;

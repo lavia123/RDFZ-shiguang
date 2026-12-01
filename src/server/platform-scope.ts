@@ -4,6 +4,7 @@ import { HttpError } from "./errors.js";
 
 export interface PlatformScope {
   requestId: string;
+  mode?: "class" | "shared";
   actor: CurrentActor;
   schoolId: string;
   dataRoot: string;
@@ -18,7 +19,7 @@ export function visibleInScope(
 ) {
   const scope = platformScope.getStore();
   return (
-    !scope ||
+    !scope || scope.mode === "shared" ||
     (schoolRecord === true
       ? scope.classIds === null || scope.canManageSchoolRecords === true
       : !!classId &&
@@ -47,7 +48,7 @@ export function retainRecordScope(
 }
 export function newRecordClass() {
   const scope = platformScope.getStore();
-  if (!scope) return undefined;
+  if (!scope || scope.mode === "shared") return undefined;
   const id = scope.actor.classId;
   if (!id || (scope.classIds !== null && !scope.classIds.includes(id)))
     throw new HttpError(403, "当前身份没有班级使用权限");
