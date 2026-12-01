@@ -7,7 +7,7 @@ export const HIGH_VALUE_KINDS = [
   "耳机",
   "智能手表",
 ] as const;
-export type ActorKind = "guest" | "student" | "kiosk" | "admin";
+export type ActorKind = "guest" | "visitor" | "student" | "kiosk" | "admin";
 export interface CurrentActor {
   kind: ActorKind;
   userId?: string;
@@ -146,10 +146,10 @@ export function sessionView(
     platformLogin: provenance === "platform" ? "ready" : "pending",
     capabilities: {
       browse: kind !== "kiosk",
-      publishFound: kind === "student" || kind === "kiosk" || kind === "admin",
-      claimSelf: kind === "student",
+      publishFound: (kind === "student" || kind === "visitor") || kind === "kiosk" || kind === "admin",
+      claimSelf: (kind === "student" || kind === "visitor"),
       administer: kind === "admin",
-      readMessages: kind === "student",
+      readMessages: (kind === "student" || kind === "visitor"),
     },
   };
 }
@@ -159,7 +159,7 @@ export function foundFormContext(session: SessionView): FoundFormContext {
       ? "kiosk"
       : session.kind === "admin"
         ? "admin"
-        : session.kind === "student"
+        : (session.kind === "student" || session.kind === "visitor")
           ? "personal"
           : "guest";
   return {

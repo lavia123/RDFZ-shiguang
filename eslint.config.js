@@ -5,6 +5,7 @@ export default tseslint.config(
   {
     ignores: [
       "dist/**",
+      "sdk/*.cjs", // Generated platform SDK; verified in runtime integration tests.
       "data/**",
       "node_modules/**",
       "test-results/**",

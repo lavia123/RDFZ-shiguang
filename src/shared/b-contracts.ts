@@ -4,7 +4,7 @@
  * 此处类型供 B 模块注入，避免 B 改写中央身份实现。
  */
 
-export type ActorKind = "guest" | "student" | "kiosk" | "admin";
+export type ActorKind = "guest" | "visitor" | "student" | "kiosk" | "admin";
 
 export interface CurrentActor {
   kind: ActorKind;

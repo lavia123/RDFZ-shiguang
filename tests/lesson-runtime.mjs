@@ -48,6 +48,7 @@ test("Platform identities, class and school storage, image access, and release h
     classId = "class_a1",
     studentId = "stu_a1",
   ) => ({
+    kind: "student",
     studentId,
     name: "平台学生",
     schoolId,
@@ -55,32 +56,18 @@ test("Platform identities, class and school storage, image access, and release h
     className: "高一1班",
     studentNumber: 1,
   });
-  const context = (s = student(), classes = null) => ({
-    sourceId: id,
-    opusRootDir: opus,
-    studentEntry: {
-      groupCount: 1,
-      pinRefreshRequired: false,
-      guestEnabled: false,
-    },
-    dataScope: {
-      schoolId: s?.schoolId ?? "school_a",
-      dataRoot:
-        s?.schoolId === "school_b"
-          ? path.join(schools, "school_b", "lesson-data", id)
-          : opus,
-      classIds: classes,
-    },
-    student: s,
+  const scope = (schoolId = "school_a", classId = "class_a1", mode = "class") => ({
+    schoolId, mode, classId:mode==="class"?classId:null,
+    classIds:mode==="class"?[classId]:null,
+    dataRoot:mode==="shared"?path.join(opus,"shared-data"):path.join(schools,schoolId,"lesson-data",id,"classes",classId),
   });
-  const teacher = {
-    ...context(null, ["class_a1"]),
-    teacher: {
-      userId: "teacher_a",
-      classIds: ["class_a1"],
-      classes: [{ id: "class_a1", name: "高一1班" }],
-    },
-  };
+  const context = (s = student(), classes = null, mode = "class") => ({
+    sourceId:id, opusRootDir:opus,
+    studentEntry:{dataMode:mode,groupCount:1,pinRefreshRequired:false,guestEnabled:false},
+    ...(s||mode==="shared"?{dataScope:scope(s?.schoolId,classes?.[0]??s?.classId,mode)}:{}),
+    student:s,
+  });
+  const teacher = {...context(null),dataScope:scope(),teacher:{userId:"teacher_a",classIds:["class_a1"],classes:[{id:"class_a1",name:"高一1班"}]}};
   async function launch() {
     const port = await unusedPort();
     const child = spawn(
@@ -178,7 +165,7 @@ test("Platform identities, class and school storage, image access, and release h
         headers: { "X-Test-Actor": "admin" },
       })
     ).status,
-    200,
+    401,
   );
   assert.equal((await first.request("/api/development/actors")).status, 401);
   assert.equal(
@@ -255,7 +242,7 @@ test("Platform identities, class and school storage, image access, and release h
     (await first.request(item.image, context(student()))).status,
     200,
   );
-  assert.equal((await first.request(item.image, context(null))).status, 200);
+  assert.equal((await first.request(item.image, context(null))).status, 401);
   assert.equal(
     (
       await first.request(
@@ -299,7 +286,7 @@ test("Platform identities, class and school storage, image access, and release h
         "/api/items/" + item.id,
         {
           ...teacher,
-          dataScope: { ...teacher.dataScope, classIds: ["class_a2"] },
+          dataScope: scope("school_a","class_a2"),
           teacher: {
             ...teacher.teacher,
             classIds: ["class_a2"],
@@ -376,12 +363,13 @@ test("Platform identities, class and school storage, image access, and release h
   );
   await assert.rejects(access(path.join(opus, "data")));
   assert.equal(
-    (await readdir(path.join(opus, "shiguang-platform", "items"))).length,
+    (await readdir(path.join(scope().dataRoot, "shiguang-platform", "items"))).length,
     1,
   );
   // School records are explicitly stored by a one-time migration, never inferred
   // from a missing class or accepted from browser-supplied fields.
-  const data = path.join(opus, "shiguang-platform");
+  const data = path.join(opus, "shared-data", "shiguang-platform");
+  await cp(path.join(scope().dataRoot,"shiguang-platform"),data,{recursive:true});
   const currentRecord = JSON.parse(
     await readFile(path.join(data, "items", item.id + ".json"), "utf8"),
   );
@@ -439,13 +427,13 @@ test("Platform identities, class and school storage, image access, and release h
   );
   const itemRoute = "/api/items/" + historicalId;
   const lostRoute = "/api/lost-posts/" + historicalLost.id;
-  const wholeSchool = context(student());
+  const wholeSchool = context(student(),null,"shared");
   const boundClass = context(student(), ["class_a1"]);
-  const author = { ...teacher, isAuthor: true };
+  const author = {...context(null,null,"shared"),teacher:{...teacher.teacher,classIds:null},isAuthor:true};
   assert.equal((await first.request(itemRoute, wholeSchool)).status, 200);
   assert.equal(
     (await first.request("/api/items/item_unassigned", wholeSchool)).status,
-    404,
+    200,
   );
   assert.equal((await first.request(itemRoute, boundClass)).status, 404);
   assert.equal((await first.request(itemRoute, teacher)).status, 404);
@@ -464,10 +452,10 @@ test("Platform identities, class and school storage, image access, and release h
     (
       await first.request(
         "/uploads/school-history.png",
-        context(student("school_b", "class_b1", "stu_b1")),
+        context(student("school_b", "class_b1", "stu_b1"),null,"shared"),
       )
     ).status,
-    404,
+    200,
   );
   const claimHistory = await first.request(itemRoute + "/claim", wholeSchool, {
     method: "POST",
@@ -503,6 +491,10 @@ test("Platform identities, class and school storage, image access, and release h
   assert.equal(closedHistory.schoolRecord, true);
   assert.equal(closedHistory.ownerClassId, undefined);
   assert.equal(closedHistory.ownerId, "legacy_anonymous");
+  const guestContext={...context({...student(),kind:"guest",studentId:"guest_fixture",name:"访客"},null,"shared")};
+  assert.equal((await first.request("/api/session",guestContext)).status,403);
+  guestContext.studentEntry.guestEnabled=true;
+  assert.equal((await (await first.request("/api/session",guestContext)).json()).session.kind,"visitor");
   const candidate = await launch();
   assert.equal((await candidate.request("/api/health")).status, 200);
   await first.stop();

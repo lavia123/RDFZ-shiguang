@@ -129,6 +129,7 @@ try {
           )
         )
           throw new HttpError(401, "请先使用平台学生身份登录");
+        if(!scope.dataRoot)throw new HttpError(401,"请先通过平台选择身份");
         const runtime = await businessFor(
           path.join(scope.dataRoot, "shiguang-platform"),
         );

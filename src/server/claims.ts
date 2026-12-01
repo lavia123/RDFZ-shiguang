@@ -63,7 +63,7 @@ async function resolveClaimant(
 export function registerClaimRoutes(app: Express, ctx: ClaimContext) {
   app.post("/api/items/:id/claim", async (req, res) => {
     const actor = await ctx.actorOf(req);
-    if (actor.kind !== "student" || !actor.userId)
+    if ((actor.kind !== "student" && actor.kind !== "visitor") || !actor.userId)
       throw new HttpError(403, "只有学生本人可以登记。这台电脑不能领取。");
     const record = await ctx.store.mutate(text(req.params.id), (current) => {
       const next = requireRecord(current);
@@ -99,7 +99,7 @@ export function registerClaimRoutes(app: Express, ctx: ClaimContext) {
   });
   app.post("/api/items/:id/intent", async (req, res) => {
     const actor = await ctx.actorOf(req);
-    if (actor.kind !== "student" || !actor.userId)
+    if ((actor.kind !== "student" && actor.kind !== "visitor") || !actor.userId)
       throw new HttpError(403, "只有学生可以来说这是我的");
     const record = await ctx.store.mutate(text(req.params.id), (current) => {
       const next = requireRecord(current);

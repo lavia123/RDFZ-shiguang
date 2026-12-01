@@ -33,7 +33,7 @@ function flag(value: unknown): boolean | undefined {
 }
 function requireWriter(actor: CurrentActor) {
   if (
-    actor.kind !== "student" &&
+    (actor.kind !== "student" && actor.kind !== "visitor") &&
     actor.kind !== "kiosk" &&
     actor.kind !== "admin"
   )
