@@ -2,9 +2,13 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import express, { type Request } from "express";
 import type { Config } from "./config.js";
-import { HttpError } from "./errors.js";
+import { HttpError, text } from "./errors.js";
 import { platformScope, type PlatformScope } from "./platform-scope.js";
 import type { CurrentActor, LookupResult } from "../shared/identity.js";
+import {
+  findTrialByProfile,
+  loadTestPasswords,
+} from "./test-passwords.js";
 
 export const DEVELOPMENT_STATIONS = [
   {
@@ -121,6 +125,13 @@ const actors = [
   actor: CurrentActor;
 }[];
 
+/** 本地开发身份里的管理员 userId，供站内信收件。 */
+export function developmentAdminUserIds(): string[] {
+  return actors
+    .filter((entry) => entry.actor.kind === "admin" && entry.actor.userId)
+    .map((entry) => entry.actor.userId!);
+}
+
 export function lookupDevelopmentStudent(userId: string): LookupResult {
   const scope = platformScope.getStore();
   if (scope?.actor.kind !== "admin") throw new HttpError(403, "需要教师身份");
@@ -192,6 +203,52 @@ export function createDevelopmentIdentity(config: Config) {
         maxAge,
       })
       .json({ ok: true });
+  });
+
+  /** 学生：姓名+班级+密码；管理员：只校验密码，固定试用老师。 */
+  router.post("/login", async (req, res) => {
+    const name = text(req.body?.name);
+    const className = text(req.body?.className);
+    const password = text(req.body?.password);
+    const kindRaw = text(req.body?.kind);
+    const kind =
+      kindRaw === "admin" ? "admin" : kindRaw === "student" ? "student" : undefined;
+    if (!password) throw new HttpError(400, "请填写密码");
+    let actorKey: string;
+    if (kind === "admin") {
+      const passwords = await loadTestPasswords(config.dataDir);
+      if (passwords.teacher !== password)
+        throw new HttpError(401, "密码不对");
+      actorKey = "teacher";
+    } else {
+      if (!name || !className)
+        throw new HttpError(400, "请填写姓名、班级以及密码");
+      const trial = findTrialByProfile(name, className, kind ?? "student");
+      if (!trial)
+        throw new HttpError(404, "没有这个试用账号，请核对姓名和班级");
+      const passwords = await loadTestPasswords(config.dataDir);
+      if (passwords[trial.key] !== password)
+        throw new HttpError(401, "密码不对");
+      actorKey = trial.key;
+    }
+    for (const [id, value] of sessions)
+      if (value.expires <= Date.now()) sessions.delete(id);
+    const previous = sessionKey(req);
+    if (previous) sessions.delete(previous);
+    if (sessions.size >= 100)
+      throw new HttpError(429, "测试会话过多，请重启本地服务");
+    const entry = actors.find((actor) => actor.key === actorKey);
+    if (!entry) throw new HttpError(400, "请选择已有的测试身份");
+    const id = randomUUID();
+    sessions.set(id, { key: entry.key, expires: Date.now() + maxAge });
+    res
+      .cookie(cookieName, id, {
+        httpOnly: true,
+        sameSite: "strict",
+        path: "/",
+        maxAge,
+      })
+      .json({ ok: true, notice: "已登录" });
   });
   router.delete("/session", (req, res) => {
     sessions.delete(sessionKey(req) ?? "");

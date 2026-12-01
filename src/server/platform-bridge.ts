@@ -72,12 +72,12 @@ export function readPlatformScope(
     throw new HttpError(403,"课件尚未配置有效的平台学生入口");
   try { validateApplicationDataScope(c,source,root,schools); }
   catch { throw new HttpError(403,"平台数据范围无效"); }
-  if(!d) return {requestId:raw.requestId,actor:{kind:"guest"},schoolId:"",dataRoot:"",classIds:[],signal};
   if (
     !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
     !raw.security?.isTrustedOrigin
   )
     throw new HttpError(403, "请求来源无效");
+  if(!d) return {requestId:raw.requestId,actor:{kind:"guest"},schoolId:"",dataRoot:"",classIds:[],signal};
   const actor: PlatformScope["actor"] = { kind: "guest" };
   if (c.teacher) {
     if(!c.teacher.userId || !Array.isArray(c.teacher.classes))throw new HttpError(403,"教师身份无效");
