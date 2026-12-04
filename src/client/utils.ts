@@ -13,12 +13,13 @@ export const formatContactWay = (item: Item) =>
       ? `${item.contactType}：${item.contactValue}`
       : item.contactValue
     : "未填写";
-const statusRank = { open: 0, claimed: 1, withdrawn: 2 };
+const statusRank = { open: 0, claimed: 1, withdrawn: 2, archived: 3 };
 export const sortItems = (items: Item[]) =>
   items
     .slice()
     .sort(
       (a, b) =>
         statusRank[a.status] - statusRank[b.status] ||
+        Number(a.exposureReduced) - Number(b.exposureReduced) ||
         Date.parse(b.createdAt) - Date.parse(a.createdAt),
     );

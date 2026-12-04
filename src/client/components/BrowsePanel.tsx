@@ -1,12 +1,15 @@
 import type { Item } from "../../shared/types";
+import { ITEM_CATEGORIES, type ItemCategory } from "../../shared/categories";
 import { ItemCard } from "./ItemCards";
 interface Props {
   active: boolean;
   items: Item[];
   search: string;
+  category: "" | ItemCategory;
   from: string;
   to: string;
   onSearch: (value: string) => void;
+  onCategory: (value: "" | ItemCategory) => void;
   onFrom: (value: string) => void;
   onTo: (value: string) => void;
   onOpen: (id: string) => void;
@@ -15,9 +18,11 @@ export function BrowsePanel({
   active,
   items,
   search,
+  category,
   from,
   to,
   onSearch,
+  onCategory,
   onFrom,
   onTo,
   onOpen,
@@ -26,7 +31,28 @@ export function BrowsePanel({
     <section className={"panel" + (active ? " active" : "")} id="panel-browse">
       <div className="panel-head">
         <h1>看看捡到的东西</h1>
-        <p>这里是已经公开的招领。可以搜关键词，也可以按日期找。领取地点会直接写出来。</p>
+        <p>
+          这里是已经公开的招领。可按常用分类筛选，也可搜关键词或按日期找。分类由系统自动判断。
+        </p>
+      </div>
+      <div className="category-chips" id="categoryChips" role="tablist" aria-label="物品分类">
+        <button
+          type="button"
+          className={"chip" + (category === "" ? " active" : "")}
+          onClick={() => onCategory("")}
+        >
+          全部
+        </button>
+        {ITEM_CATEGORIES.map((name) => (
+          <button
+            type="button"
+            key={name}
+            className={"chip" + (category === name ? " active" : "")}
+            onClick={() => onCategory(name)}
+          >
+            {name}
+          </button>
+        ))}
       </div>
       <div className="toolbar">
         <label className="field grow">
@@ -63,6 +89,7 @@ export function BrowsePanel({
           id="clearFilters"
           onClick={() => {
             onSearch("");
+            onCategory("");
             onFrom("");
             onTo("");
           }}

@@ -251,6 +251,8 @@ export function registerClaimRoutes(app: Express, ctx: ClaimContext) {
       if (!admin && row.status !== "open")
         throw new HttpError(403, "已经领走的，只有老师能撤下");
       if (row.status === "withdrawn") throw new HttpError(400, "这条已经撤下了");
+      if (row.status === "archived")
+        throw new HttpError(400, "这条已归档处理，不能再撤下");
       row.status = "withdrawn";
       return next;
     });

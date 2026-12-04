@@ -18,6 +18,7 @@ import type { ItemRecord, ItemRow } from "../shared/types.js";
 import { FIXED_OFFICE } from "../shared/constants.js";
 import { formatReviewIssue } from "../shared/review-labels.js";
 import { maybeAlertHighValue } from "./inbox.js";
+import { classifyItemCategory } from "./category.js";
 export interface FoundWriteContext {
   config: Config;
   store: FileStore;
@@ -134,6 +135,7 @@ export function registerFoundRoutes(app: Express, ctx: FoundWriteContext) {
       image = await commitImage(ctx.config.dataDir, req.file);
       const now = new Date().toISOString();
       const id = "item_" + randomUUID().replaceAll("-", "").slice(0, 16);
+      const category = await classifyItemCategory(description, ctx.config);
       const row: ItemRow = {
         id,
         owner_id: actor.userId || "",
@@ -147,6 +149,7 @@ export function registerFoundRoutes(app: Express, ctx: FoundWriteContext) {
         image,
         created_at: now,
         status: "open",
+        category,
         revision: 1,
         publication: { approvedRevision: 1, reviewedAt: now },
         high_value: high.value,
@@ -263,6 +266,10 @@ export function registerFoundRoutes(app: Express, ctx: FoundWriteContext) {
       }
       if (req.file) image = await commitImage(ctx.config.dataDir, req.file);
       const now = new Date().toISOString();
+      const category =
+        description === existing.description && existing.category
+          ? existing.category
+          : await classifyItemCategory(description, ctx.config);
       const record = await ctx.store.mutate(id, (latest) => {
         if (!latest) throw new HttpError(404, "帖子不存在");
         const next = normalizeRecord(latest);
@@ -281,6 +288,7 @@ export function registerFoundRoutes(app: Express, ctx: FoundWriteContext) {
         row.contact_value = contact.contactValue;
         row.contact_scope = contact.contactScope;
         row.high_value = high.value;
+        row.category = category;
         if (image) {
           oldImage = row.image;
           row.image = image;

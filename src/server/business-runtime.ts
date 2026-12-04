@@ -15,6 +15,7 @@ import {
 } from "./development-identity.js";
 import { lookupPlatformStudent } from "./platform-bridge.js";
 import { platformScope } from "./platform-scope.js";
+import { startAgingScheduler } from "./aging.js";
 
 export async function createBusinessRuntime(
   config: Config,
@@ -23,6 +24,7 @@ export async function createBusinessRuntime(
   const scoped = mode !== "standalone";
   const store = await new FileStore(config.dataDir).acquire();
   let matching: LostMatchingHandles | undefined;
+  const aging = startAgingScheduler(store);
   try {
     const review = createDefaultReviewer(config);
     const reviewer = (
@@ -79,15 +81,20 @@ export async function createBusinessRuntime(
       ),
     );
     // Automatic matching belongs to this school's storage, not the first request's class.
-    platformScope.exit(() => matching!.scheduler.start());
+    platformScope.exit(() => {
+      matching!.scheduler.start();
+      aging.start();
+    });
     return {
       router,
       async close() {
+        await aging.stop();
         await matching!.scheduler.stop();
         await store.close();
       },
     };
   } catch (error) {
+    await aging.stop();
     await matching?.scheduler.stop();
     await store.close();
     throw error;

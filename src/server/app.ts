@@ -18,6 +18,7 @@ import { aiRouter } from "./ai.js";
 import { registerFoundRoutes } from "./found-write.js";
 import { createDefaultReviewer } from "./moderation/review.js";
 import { registerClaimRoutes } from "./claims.js";
+import { archiveStaleOpenItems } from "./aging.js";
 import {
   isApprovedVersion,
   sanitizeActor,
@@ -38,7 +39,7 @@ export interface AppDeps {
   lookupStudent?: (userId: string) => LookupResult | Promise<LookupResult>;
   stations?: StationProfile[];
 }
-const rank = { open: 0, claimed: 1, withdrawn: 2 };
+const rank = { open: 0, claimed: 1, withdrawn: 2, archived: 3 };
 function requireRecord(record: ItemRecord | null) {
   if (!record) throw new HttpError(404, "帖子不存在");
   return record;
@@ -131,12 +132,14 @@ export function createApp(
   });
   app.get("/api/items", async (req, res) => {
     const actor = await actorOf(req);
+    await archiveStaleOpenItems(store);
     const items = (await store.list())
       .filter((record) => canRead(record, actor))
       .map((record) => publicItem(record, actor))
       .sort(
         (a, b) =>
           rank[a.status] - rank[b.status] ||
+          Number(a.exposureReduced) - Number(b.exposureReduced) ||
           Date.parse(b.createdAt) - Date.parse(a.createdAt),
       );
     res.json({ items });
@@ -185,6 +188,7 @@ export function createApp(
         canRead(record, actor) &&
         row.image === url &&
         row.status !== "withdrawn" &&
+        row.status !== "archived" &&
         isApprovedVersion({
           revision: row.revision || 1,
           publication: row.publication ?? null,

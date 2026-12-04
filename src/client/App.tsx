@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AiStatus, Item } from "../shared/types";
+import type { ItemCategory } from "../shared/categories";
 import { KIOSK_IDLE_MS, type SessionView } from "../shared/identity";
 import { api, message } from "./api";
 import type { Panel } from "./state";
@@ -78,6 +79,7 @@ function Workspace({
   const [ai, setAi] = useState<AiStatus>({ configured: false, model: "" });
   const [detail, setDetail] = useState("");
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<"" | ItemCategory>("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [idleLeft, setIdleLeft] = useState(KIOSK_IDLE_MS);
@@ -280,6 +282,7 @@ function Workspace({
       fields.push(item.contact, item.contactType, item.contactValue);
     return (
       (!q || fields.join(" ").toLowerCase().includes(q)) &&
+      (!category || item.category === category) &&
       (!from || Date.parse(item.createdAt) >= Date.parse(from + "T00:00:00")) &&
       (!to || Date.parse(item.createdAt) <= Date.parse(to + "T23:59:59.999"))
     );
@@ -311,11 +314,16 @@ function Workspace({
           />
           <BrowsePanel
             active={panel === "browse"}
-            items={filtered.filter((item) => item.status !== "withdrawn")}
+            items={filtered.filter(
+              (item) =>
+                item.status !== "withdrawn" && item.status !== "archived",
+            )}
             search={search}
+            category={category}
             from={from}
             to={to}
             onSearch={setSearch}
+            onCategory={setCategory}
             onFrom={setFrom}
             onTo={setTo}
             onOpen={setDetail}

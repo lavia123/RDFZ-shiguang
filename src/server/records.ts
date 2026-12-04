@@ -5,6 +5,12 @@ import {
   type CurrentActor,
   type Publication,
 } from "../shared/identity.js";
+import {
+  classifyCategoryByRules,
+  isItemCategory,
+  type ItemCategory,
+} from "../shared/categories.js";
+import { shouldReduceExposure } from "../shared/aging.js";
 import type {
   Claim,
   Custody,
@@ -14,6 +20,10 @@ import type {
   ItemRecord,
   ItemRow,
 } from "../shared/types.js";
+function categoryOf(row: ItemRow): ItemCategory {
+  if (isItemCategory(row.category)) return row.category;
+  return classifyCategoryByRules(row.description || "");
+}
 function publicationOf(value: unknown): Publication | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Partial<Publication>;
@@ -93,10 +103,28 @@ export function normalizeRecord(record: ItemRecord): ItemRecord {
           return legacy ? [legacy] : [];
         })();
   const active = claimLog.find((entry) => entry.active) ?? null;
+  const status =
+    row.status === "claimed" ||
+    row.status === "withdrawn" ||
+    row.status === "archived"
+      ? row.status
+      : "open";
   const item: ItemRow = {
     ...row,
-    status:
-      row.status === "claimed" || row.status === "withdrawn" ? row.status : "open",
+    status,
+    category: categoryOf(row),
+    archived_at:
+      status === "archived"
+        ? typeof row.archived_at === "string"
+          ? row.archived_at
+          : null
+        : null,
+    archive_reason:
+      status === "archived"
+        ? typeof row.archive_reason === "string"
+          ? row.archive_reason
+          : null
+        : null,
     revision,
     publication: publicationOf(row.publication),
     high_value: row.high_value === true,
@@ -124,7 +152,11 @@ export function canRead(record: ItemRecord, actor: CurrentActor): boolean {
   const row = normalizeRecord(record).item;
   if (actor.kind === "admin") return true;
   if (actor.userId && actor.userId === row.owner_id) return true;
-  return isApprovedVersion(row) && row.status !== "withdrawn";
+  return (
+    isApprovedVersion(row) &&
+    row.status !== "withdrawn" &&
+    row.status !== "archived"
+  );
 }
 function toClaim(entry: DeliveryRecord): Claim {
   return {
@@ -165,6 +197,9 @@ export function publicItem(record: ItemRecord, actor: CurrentActor): Item {
     image: row.image,
     createdAt: row.created_at,
     status: row.status,
+    category: categoryOf(row),
+    exposureReduced:
+      row.status === "open" && shouldReduceExposure(row.created_at),
     revision: row.revision ?? 1,
     publication: row.publication ?? null,
     approved,

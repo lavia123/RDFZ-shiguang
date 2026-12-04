@@ -1,5 +1,7 @@
 import type { Publication } from "./identity.js";
+import type { ItemCategory } from "./categories.js";
 export type { Publication };
+export type { ItemCategory };
 export interface Profile {
   identity: string;
   className: string;
@@ -68,7 +70,9 @@ export interface Item {
   contactVisible: boolean;
   image: string;
   createdAt: string;
-  status: "open" | "claimed" | "withdrawn";
+  status: "open" | "claimed" | "withdrawn" | "archived";
+  category: ItemCategory;
+  exposureReduced: boolean;
   revision: number;
   publication: Publication | null;
   approved: boolean;
@@ -102,7 +106,10 @@ export interface ItemRow {
   contact_scope?: "private" | "station";
   image: string;
   created_at: string;
-  status: "open" | "claimed" | "withdrawn";
+  status: "open" | "claimed" | "withdrawn" | "archived";
+  category?: ItemCategory;
+  archived_at?: string | null;
+  archive_reason?: string | null;
   revision?: number;
   publication?: Publication | null;
   high_value?: boolean;

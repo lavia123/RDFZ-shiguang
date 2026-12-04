@@ -103,9 +103,16 @@ export function DetailModal({
             {item.highValue && <div className="badge badge-locked">贵重物品</div>}
           </div>
           <h2 id="detailTitle">{item.description}</h2>
+          <DetailRow label="物品分类" value={item.category || "其他"} />
           <DetailRow label="在哪捡到的" value={item.place || "没写"} />
           <DetailRow label="发布时间" value={formatTime(item.createdAt)} />
           <DetailRow label="领取地点" value={item.office || "逸夫楼316"} />
+          {item.exposureReduced ? (
+            <DetailRow
+              label="曝光"
+              value="超过两周无人认领，公开列表已降低曝光"
+            />
+          ) : null}
           {item.contactVisible && (item.contact || item.contactValue) && (
             <div id="sensitiveBlock">
               {item.contact && (
@@ -339,7 +346,9 @@ export function DetailModal({
                 </button>
               </div>
             )}
-            {(admin || item.isOwner) && item.status !== "withdrawn" && (
+            {(admin || item.isOwner) &&
+              item.status !== "withdrawn" &&
+              item.status !== "archived" && (
               <button
                 type="button"
                 className="btn btn-ghost"
