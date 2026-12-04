@@ -110,7 +110,7 @@ export function registerFoundRoutes(app: Express, ctx: FoundWriteContext) {
       const actor = await ctx.actorOf(req);
       requireWriter(actor);
       const description = text(req.body?.description);
-      const office = FIXED_OFFICE;
+      const office = text(req.body?.office).slice(0, 80) || FIXED_OFFICE;
       const place = text(req.body?.place);
       if (!description) throw new HttpError(400, "请先写物品描述");
       if (!req.file) throw new HttpError(400, "请上传物品照片");
@@ -200,7 +200,10 @@ export function registerFoundRoutes(app: Express, ctx: FoundWriteContext) {
         req.body?.description === undefined
           ? existing.description
           : text(req.body.description);
-      const office = FIXED_OFFICE;
+      const office =
+        req.body?.office === undefined
+          ? existing.office || FIXED_OFFICE
+          : text(req.body.office).slice(0, 80) || FIXED_OFFICE;
       const place =
         req.body?.place === undefined ? existing.place : text(req.body.place);
       if (!description) throw new HttpError(400, "请先写物品描述");

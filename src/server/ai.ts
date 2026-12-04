@@ -88,8 +88,8 @@ export function aiRouter(config: Config, request: typeof fetch = fetch) {
     if (transcript.length > 10000) throw new HttpError(400, "说明文字过长");
     const prompt =
       "你是校园失物招领表单助手。只根据口述提取捡到地点，不要编造。只输出一个 JSON 对象，不要 Markdown：" +
-      '{"place":"捡到地点","office":"逸夫楼316","contact":"","contactType":"","contactValue":""}' +
-      "。领取地点固定是逸夫楼316，联系人留空。未提到地点时 place 用空字符串。\n口述内容：" +
+      '{"place":"捡到地点","office":"","contact":"","contactType":"","contactValue":""}' +
+      "。office 与联系人留空（表单另有默认领取地点）。未提到地点时 place 用空字符串。\n口述内容：" +
       transcript;
     const result = await completion([{ role: "user", content: prompt }], 400);
     const start = result.indexOf("{"),

@@ -368,11 +368,13 @@ function Workspace({
               active={panel === "admin"}
               items={items}
               matchingBusy={matchingBusy}
+              notify={notify}
               onOpen={setDetail}
               onDelete={(item) => void remove(item)}
               onMarkHighValue={(item, highValue) =>
                 void markHighValue(item, highValue)
               }
+              onRefresh={refresh}
               onRunMatching={() => void runMatching()}
             />
           )}

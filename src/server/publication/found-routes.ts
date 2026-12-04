@@ -51,7 +51,7 @@ function textFieldsFromBody(
   const fields: Record<string, string> = {
     description: text(body.description),
     place: text(body.place),
-    office: FIXED_OFFICE,
+    office: text(body.office).slice(0, 80) || FIXED_OFFICE,
   };
   if (mode === "kiosk") {
     fields.contact = text(body.contact);

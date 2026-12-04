@@ -67,7 +67,7 @@ test("publishes, edits, filters and deletes using the signed-in student flow", a
   await expect(page.locator("#previewImg")).toHaveClass("show");
   await expect(page.locator("#aiStatus")).not.toHaveClass(/thinking/);
   await page.locator("#description").fill("浏览器测试蓝色水杯");
-  await expect(page.locator("#office")).toHaveText("逸夫楼316");
+  await expect(page.locator("#office")).toHaveValue("逸夫楼316");
   await page.locator("#place").fill("图书馆二楼");
   await page.locator("#btnSubmit").click();
   await expect(page.locator("#panel-history")).toBeVisible();
@@ -108,7 +108,7 @@ test("extracts form text locally and handles camera permission failure", async (
     .locator("#fillText")
     .fill("在图书馆二楼捡到一个蓝色水杯，联系人小唐，电话13800138000");
   await page.locator("#btnTextExtract").click();
-  await expect(page.locator("#office")).toHaveText("逸夫楼316");
+  await expect(page.locator("#office")).toHaveValue("逸夫楼316");
   await expect(page.locator("#place")).toHaveValue("图书馆2楼");
   await expect(page.locator("#contact")).toHaveCount(0);
   await page.locator('[data-panel="lost"]').click();

@@ -1,6 +1,6 @@
 /** B 寻物模块类型。身份字段由服务端 CurrentActor 写入，不信任客户端自报 ownerId。 */
 
-export type LostStatus = "open" | "found" | "closed";
+export type LostStatus = "open" | "found" | "closed" | "archived";
 
 export interface PublicationRef {
   approvedRevision: number;

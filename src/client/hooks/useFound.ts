@@ -225,8 +225,8 @@ export function useFound(
       notify(
         fields.place
           ? usedAi
-            ? "已填上捡到地点。领取地点仍是逸夫楼316。"
-            : "已填上捡到地点。领取地点不用改。"
+            ? "已填上捡到地点。领取地点可按需修改。"
+            : "已填上捡到地点。领取地点可按需修改。"
           : "这段话里没找到地点。可以自己写，也可以留空。",
       );
     } finally {
@@ -255,7 +255,7 @@ export function useFound(
       data.append("ownerId", getPublisherId());
       const payload = {
         ...form,
-        office: FIXED_OFFICE,
+        office: form.office.trim() || FIXED_OFFICE,
         contact: "",
       };
       for (const [key, value] of Object.entries(payload))
@@ -299,7 +299,7 @@ export function useFound(
     setReviewIssues([]);
     setForm({
       description: item.description,
-      office: FIXED_OFFICE,
+      office: item.office || FIXED_OFFICE,
       place: item.place,
       note: "",
       contact: "",

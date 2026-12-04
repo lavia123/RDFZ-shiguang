@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, message } from "../api";
 import type { LostPost } from "../../shared/lost";
 import { appUrl } from "../paths";
@@ -16,6 +16,7 @@ interface Props {
 function statusLabel(post: LostPost) {
   if (post.status === "found") return "已找回";
   if (post.status === "open") return "寻找中";
+  if (post.status === "archived") return "已归档";
   return "已关闭";
 }
 
@@ -52,6 +53,8 @@ export function LostPanel({ active, notify, aiConfigured }: Props) {
   const [simplifyBusy, setSimplifyBusy] = useState(false);
   const [reviewIssues, setReviewIssues] = useState<ReviewIssue[]>([]);
   const [recoverTarget, setRecoverTarget] = useState<LostPost | null>(null);
+  const [batchMode, setBatchMode] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const confirmBtnRef = useRef<HTMLButtonElement>(null);
 
   const refresh = useCallback(async () => {
@@ -65,12 +68,27 @@ export function LostPanel({ active, notify, aiConfigured }: Props) {
   }, [active, refresh, notify]);
 
   useEffect(() => {
+    if (!active || listTab !== "history") {
+      setBatchMode(false);
+      setPicked(new Set());
+    }
+  }, [active, listTab]);
+
+  useEffect(() => {
     if (recoverTarget) confirmBtnRef.current?.focus();
   }, [recoverTarget]);
 
   const activePosts = posts.filter((post) => post.status === "open");
-  const historyPosts = posts.filter((post) => post.status !== "open");
+  const historyPosts = posts.filter(
+    (post) => post.status === "found" || post.status === "closed",
+  );
   const shown = listTab === "active" ? activePosts : historyPosts;
+  const historyIds = useMemo(
+    () => historyPosts.map((post) => post.id),
+    [historyPosts],
+  );
+  const allPicked =
+    historyIds.length > 0 && historyIds.every((id) => picked.has(id));
 
   async function submit(forceSimple = false) {
     if (busy) return;
@@ -125,7 +143,7 @@ export function LostPanel({ active, notify, aiConfigured }: Props) {
       await refresh();
       notify(
         status === "found"
-          ? "已标成找回了，可以在以前的寻物里删掉"
+          ? "已标成找回了，可在历史记录里删除归档"
           : status === "closed"
             ? "这条寻物已关闭"
             : "已更新",
@@ -135,16 +153,62 @@ export function LostPanel({ active, notify, aiConfigured }: Props) {
     }
   }
 
+  function exitBatch() {
+    setBatchMode(false);
+    setPicked(new Set());
+  }
+
+  function togglePick(id: string) {
+    setPicked((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
   async function remove(post: LostPost) {
-    if (!window.confirm("删掉这条寻物？删了就不能恢复。")) return;
+    if (!window.confirm("删除这条历史记录？删除后会归档，列表里不再显示。"))
+      return;
     try {
       await api(`/api/lost-posts/${encodeURIComponent(post.id)}`, {
         method: "DELETE",
       });
       await refresh();
-      notify("已删掉");
+      notify("已删除并归档");
     } catch (err) {
       notify(message(err));
+    }
+  }
+
+  async function archivePicked() {
+    if (!picked.size || busy) return;
+    if (
+      !window.confirm(
+        `确定删除选中的 ${picked.size} 条历史记录？删除后会归档，列表里不再显示。`,
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      const data = await api<{ archived: number }>(
+        "/api/lost-posts/batch-archive",
+        {
+          method: "POST",
+          json: { ids: [...picked] },
+        },
+      );
+      exitBatch();
+      await refresh();
+      notify(
+        data.archived
+          ? `已删除并归档 ${data.archived} 条`
+          : "没有可归档的记录",
+      );
+    } catch (err) {
+      notify(message(err));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -299,84 +363,166 @@ export function LostPanel({ active, notify, aiConfigured }: Props) {
           发出寻物
         </button>
       </div>
-      <div className="lost-list-tabs" role="tablist" aria-label="寻物列表">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={listTab === "active"}
-          className={
-            "lost-list-tab" + (listTab === "active" ? " active" : "")
-          }
-          onClick={() => setListTab("active")}
-        >
-          我的寻物{activePosts.length ? `（${activePosts.length}）` : ""}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={listTab === "history"}
-          className={
-            "lost-list-tab" + (listTab === "history" ? " active" : "")
-          }
-          onClick={() => setListTab("history")}
-        >
-          以前的{historyPosts.length ? `（${historyPosts.length}）` : ""}
-        </button>
+      <div className="lost-list-toolbar">
+        <div className="lost-list-tabs" role="tablist" aria-label="寻物列表">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listTab === "active"}
+            className={
+              "lost-list-tab" + (listTab === "active" ? " active" : "")
+            }
+            onClick={() => setListTab("active")}
+          >
+            我的寻物{activePosts.length ? `（${activePosts.length}）` : ""}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={listTab === "history"}
+            className={
+              "lost-list-tab" + (listTab === "history" ? " active" : "")
+            }
+            onClick={() => setListTab("history")}
+          >
+            历史记录{historyPosts.length ? `（${historyPosts.length}）` : ""}
+          </button>
+        </div>
+        {listTab === "history" ? (
+          !batchMode ? (
+            <button
+              type="button"
+              className="btn btn-ghost lost-batch-btn"
+              disabled={!historyPosts.length}
+              onClick={() => {
+                setBatchMode(true);
+                setPicked(new Set());
+              }}
+            >
+              批量选择
+            </button>
+          ) : (
+            <div className="lost-batch-actions">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={!historyPosts.length || busy}
+                onClick={() =>
+                  setPicked(allPicked ? new Set() : new Set(historyIds))
+                }
+              >
+                {allPicked ? "取消全选" : "全选"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={!picked.size || busy}
+                onClick={() => void archivePicked()}
+              >
+                {busy
+                  ? "删除中…"
+                  : `删除${picked.size ? `（${picked.size}）` : ""}`}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={busy}
+                onClick={exitBatch}
+              >
+                取消
+              </button>
+            </div>
+          )
+        ) : null}
       </div>
-      <div className="card-list">
+      <div className="card-list lost-card-list">
         {shown.length === 0 && (
           <p className="muted">
             {listTab === "active"
               ? "还没有正在找的东西。"
-              : "还没有以前的寻物。找回或关闭后会出现在这里。"}
+              : "还没有历史记录。找回或关闭后会出现在这里。"}
           </p>
         )}
-        {shown.map((post) => (
-          <article key={post.id} className="item-card">
-            <div className="item-main">
-              <h3>{post.description}</h3>
-              <p className="muted">
-                {post.place || "地点未填"} · {statusLabel(post)}
-                {batchLabel(post)}
-              </p>
-              {post.image ? (
-                <ZoomablePhoto
-                  src={appUrl(post.image)}
-                  alt=""
-                  className="thumb"
-                />
+        {shown.map((post) => {
+          const checked = picked.has(post.id);
+          return (
+            <article
+              key={post.id}
+              className={
+                "item-card" +
+                (batchMode && listTab === "history" && checked
+                  ? " selected"
+                  : "")
+              }
+              onClick={
+                batchMode && listTab === "history"
+                  ? () => togglePick(post.id)
+                  : undefined
+              }
+              style={
+                batchMode && listTab === "history"
+                  ? { cursor: "pointer" }
+                  : undefined
+              }
+            >
+              {batchMode && listTab === "history" ? (
+                <label
+                  className="message-check"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => togglePick(post.id)}
+                    aria-label="选择这条历史记录"
+                  />
+                </label>
               ) : null}
-            </div>
-            {post.status === "open" ? (
-              <div className="item-actions">
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => setRecoverTarget(post)}
-                >
-                  已经找回
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => void setStatus(post, "closed")}
-                >
-                  关闭
-                </button>
+              <div className="item-main">
+                <h3>{post.description}</h3>
+                <p className="muted">
+                  {post.place || "地点未填"} · {statusLabel(post)}
+                  {batchLabel(post)}
+                </p>
+                {post.image ? (
+                  <ZoomablePhoto
+                    src={appUrl(post.image)}
+                    alt=""
+                    className="thumb"
+                  />
+                ) : null}
               </div>
-            ) : (
-              <div className="item-actions">
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => void remove(post)}
-                >
-                  删除
-                </button>
-              </div>
-            )}
-          </article>
-        ))}
+              {post.status === "open" ? (
+                <div className="item-actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => setRecoverTarget(post)}
+                  >
+                    已经找回
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void setStatus(post, "closed")}
+                  >
+                    关闭
+                  </button>
+                </div>
+              ) : batchMode ? null : (
+                <div className="item-actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void remove(post)}
+                  >
+                    删除
+                  </button>
+                </div>
+              )}
+            </article>
+          );
+        })}
       </div>
       {recoverTarget ? (
         <div

@@ -31,7 +31,7 @@ export function FoundPanel({
     <section className={"panel" + (active ? " active" : "")} id="panel-found">
       <div className="panel-head">
         <h1>我捡到了</h1>
-        <p>拍一张照片，写清楚是什么。东西统一交到逸夫楼316。</p>
+        <p>拍一张照片，写清楚是什么。领取地点默认是逸夫楼316，也可以改成实际保管的地方。</p>
       </div>
       <div className="found-grid">
         <div className="camera-box">
@@ -129,7 +129,7 @@ export function FoundPanel({
           <input type="hidden" id="editId" value={m.editId} />
           <div className="text-fill-panel">
             <p className="hint">
-              想少打字？把一段话贴在下面，点按钮。只会填「在哪捡到的」，不会改领取地点，也不用写联系人。
+              想少打字？把一段话贴在下面，点按钮。只会填「在哪捡到的」，不会改领取地点与联系人。
             </p>
             <textarea
               id="fillText"
@@ -173,13 +173,19 @@ export function FoundPanel({
             ></textarea>
             <FieldIssue field="description" issues={m.reviewIssues} />
           </label>
-          <div>
-            <span className="field-label">领取地点</span>
-            <p className="office-fixed" id="office">
-              {FIXED_OFFICE}
-            </p>
-            <span className="hint">全校都交到这里，不用自己填。</span>
-          </div>
+          <label>
+            领取地点
+            <span className="hint">默认是{FIXED_OFFICE}，东西放在别处可以改成实际地点。</span>
+            <input
+              id="office"
+              maxLength={80}
+              placeholder={FIXED_OFFICE}
+              value={m.form.office}
+              onChange={(e) => m.setField("office", e.currentTarget.value)}
+              aria-invalid={m.reviewIssues.some((i) => i.field === "office")}
+            />
+            <FieldIssue field="office" issues={m.reviewIssues} />
+          </label>
           <label>
             在哪捡到的（可不填）
             <input

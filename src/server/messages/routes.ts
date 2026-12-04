@@ -131,18 +131,48 @@ export function messagesRouter(deps: {
       if (ownsMessage(actor, m)) byId.set(m.id, m);
     }
     const list = [...byId.values()];
-    list.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
     const visible = await Promise.all(
       list.map(async (m) => ((await inScope(m)) ? m : null)),
     );
     const messages = await Promise.all(
       visible.filter((m) => m !== null).map((m) => decorate(m)),
     );
+    const activeRank = (m: MatchMessageView) =>
+      !m.read && !m.dismissed && !m.stale ? 0 : 1;
+    messages.sort(
+      (a, b) =>
+        activeRank(a) - activeRank(b) ||
+        Date.parse(b.updatedAt) - Date.parse(a.updatedAt) ||
+        a.id.localeCompare(b.id),
+    );
     res.json({
       messages,
       unread: messages.filter((m) => !m.read && !m.dismissed && !m.stale)
         .length,
     });
+  });
+
+  router.post("/messages/batch-delete", async (req, res) => {
+    const actor = requireMailbox(await actorOf(req));
+    const raw = Array.isArray(req.body?.ids) ? req.body.ids : [];
+    const ids = [
+      ...new Set(
+        raw
+          .map((id: unknown) => text(id))
+          .filter((id: string) => !!id)
+          .slice(0, 100),
+      ),
+    ];
+    if (!ids.length) throw new HttpError(400, "请先选择要删除的消息");
+    let deleted = 0;
+    for (const id of ids) {
+      await deps.messages.mutate(id, async (cur) => {
+        if (!cur || !ownsMessage(actor, cur)) return cur;
+        deleted += 1;
+        return null;
+      });
+    }
+    res.json({ ok: true, deleted });
   });
 
   router.get("/messages/:id", async (req, res) => {

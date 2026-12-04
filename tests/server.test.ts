@@ -282,11 +282,11 @@ describe("API behavior and file boundaries", () => {
     expect(response.status).toBe(201);
     const { item } = await response.json();
     expect(item.ownerId).toBe("stu_fixture");
-    expect(item.office).toBe("逸夫楼316");
+    expect(item.office).toBe("图书馆总服务台");
     expect(item.place).toBe("图书馆");
     const optional = new FormData();
     optional.set("description", "没有地点的伞");
-    optional.set("office", "随便写的地方");
+    optional.set("office", "");
     optional.set("place", "");
     optional.set("contact", "假联系人");
     optional.set("image", new Blob([image], { type: "image/png" }), "image.png");

@@ -130,7 +130,7 @@ export function LoginRequired({ open, session, onClose, onChanged }: Props) {
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <circle cx="31" cy="7" r="3" fill="#d96b55" />
+              <circle cx="26.6" cy="7" r="2.85" fill="#d96b55" />
             </svg>
             <span>拾光驿站</span>
           </div>

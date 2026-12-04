@@ -95,6 +95,7 @@ export function lostRouter(deps: {
     const all = await deps.lost.list();
     const posts = all
       .filter((p) => {
+        if (p.status === "archived") return false;
         if (mine) {
           if (!actor.userId || p.ownerId !== actor.userId) return false;
           return true;
@@ -250,16 +251,55 @@ export function lostRouter(deps: {
     res.json({ post: publicLost(updated!) });
   });
 
+  router.post("/lost-posts/batch-archive", async (req, res) => {
+    const actor = requireStudent(await actorOf(req));
+    const raw = Array.isArray(req.body?.ids) ? req.body.ids : [];
+    const ids = [
+      ...new Set(
+        raw
+          .map((id: unknown) => text(id))
+          .filter((id: string) => !!id)
+          .slice(0, 100),
+      ),
+    ];
+    if (!ids.length) throw new HttpError(400, "请先选择要归档的历史记录");
+    let archived = 0;
+    const now = new Date().toISOString();
+    for (const id of ids) {
+      await deps.lost.mutate(id, (cur) => {
+        if (!cur) return cur;
+        if (cur.ownerId !== actor.userId && !managesSchoolRecord(cur))
+          return cur;
+        if (cur.status === "open" || cur.status === "archived") return cur;
+        archived += 1;
+        return {
+          ...cur,
+          status: "archived",
+          batchHint: null,
+          updatedAt: now,
+        };
+      });
+    }
+    res.json({ ok: true, archived });
+  });
+
   router.delete("/lost-posts/:id", async (req, res) => {
     const actor = requireStudent(await actorOf(req));
     const id = text(req.params.id);
+    const now = new Date().toISOString();
     await deps.lost.mutate(id, (cur) => {
       if (!cur) throw new HttpError(404, "寻物不存在");
       if (cur.ownerId !== actor.userId && !managesSchoolRecord(cur))
         throw new HttpError(403, "不能删除他人寻物");
       if (cur.status === "open")
         throw new HttpError(403, "寻找中的寻物请先确认找回或关闭，再删除");
-      return null;
+      if (cur.status === "archived") return cur;
+      return {
+        ...cur,
+        status: "archived",
+        batchHint: null,
+        updatedAt: now,
+      };
     });
     res.json({ ok: true });
   });

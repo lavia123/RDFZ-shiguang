@@ -268,84 +268,6 @@ export function DetailModal({
                 已经交到老师那里
               </button>
             )}
-            {admin && open && (
-              <div className="claim-box" id="deliverBox">
-                <strong>交给同学</strong>
-                <p className="hint">
-                  填领走的同学账号。找不到就先问学校，不要填成老师自己。
-                </p>
-                <label>
-                  领走的同学账号
-                  <input
-                    id="claimUserId"
-                    value={claimantUserId}
-                    onChange={(e) => setClaimantUserId(e.currentTarget.value)}
-                  />
-                </label>
-                <label>
-                  补一句（可不填）
-                  <input
-                    id="deliverNote"
-                    value={note}
-                    onChange={(e) => setNote(e.currentTarget.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  id="confirmDeliver"
-                  disabled={busy}
-                  onClick={deliver}
-                >
-                  确认交给这位同学
-                </button>
-              </div>
-            )}
-            {admin && item.status === "claimed" && (
-              <div className="claim-box" id="correctBox">
-                <strong>改领走的人</strong>
-                <p className="hint">原来的记录会留下，不能直接删掉。</p>
-                <label>
-                  改成哪位同学的账号（取消领取就留空）
-                  <input
-                    id="correctUserId"
-                    value={claimantUserId}
-                    onChange={(e) => setClaimantUserId(e.currentTarget.value)}
-                  />
-                </label>
-                <label>
-                  原因
-                  <input
-                    id="correctReason"
-                    value={reason}
-                    onChange={(e) => setReason(e.currentTarget.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  id="confirmCorrect"
-                  disabled={busy}
-                  onClick={() =>
-                    void run("correct", {
-                      claimantUserId: claimantUserId.trim(),
-                      reason: reason.trim(),
-                    })
-                  }
-                >
-                  改成这位同学
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  id="confirmReopen"
-                  disabled={busy}
-                  onClick={() => void run("reopen", { reason: reason.trim() })}
-                >
-                  取消这次领取
-                </button>
-              </div>
-            )}
             {(admin || item.isOwner) &&
               item.status !== "withdrawn" &&
               item.status !== "archived" && (
@@ -380,6 +302,86 @@ export function DetailModal({
               关闭
             </button>
           </div>
+          {admin && open && (
+            <div className="claim-box" id="deliverBox">
+              <strong>交给同学</strong>
+              <p className="hint">
+                填领走的同学账号。找不到就先问学校，不要填成老师自己。
+              </p>
+              <label>
+                领走的同学账号
+                <input
+                  id="claimUserId"
+                  value={claimantUserId}
+                  onChange={(e) => setClaimantUserId(e.currentTarget.value)}
+                />
+              </label>
+              <label>
+                补一句（可不填）
+                <input
+                  id="deliverNote"
+                  value={note}
+                  onChange={(e) => setNote(e.currentTarget.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn-primary"
+                id="confirmDeliver"
+                disabled={busy}
+                onClick={deliver}
+              >
+                确认交给这位同学
+              </button>
+            </div>
+          )}
+          {admin && item.status === "claimed" && (
+            <div className="claim-box" id="correctBox">
+              <strong>改领走的人</strong>
+              <p className="hint">原来的记录会留下，不能直接删掉。</p>
+              <label>
+                改成哪位同学的账号（取消领取就留空）
+                <input
+                  id="correctUserId"
+                  value={claimantUserId}
+                  onChange={(e) => setClaimantUserId(e.currentTarget.value)}
+                />
+              </label>
+              <label>
+                原因
+                <input
+                  id="correctReason"
+                  value={reason}
+                  onChange={(e) => setReason(e.currentTarget.value)}
+                />
+              </label>
+              <div className="claim-box-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  id="confirmCorrect"
+                  disabled={busy}
+                  onClick={() =>
+                    void run("correct", {
+                      claimantUserId: claimantUserId.trim(),
+                      reason: reason.trim(),
+                    })
+                  }
+                >
+                  改成这位同学
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  id="confirmReopen"
+                  disabled={busy}
+                  onClick={() => void run("reopen", { reason: reason.trim() })}
+                >
+                  取消这次领取
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

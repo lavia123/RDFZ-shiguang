@@ -1,4 +1,4 @@
-/** 全校只认这一个领取地点，发布时不能改成别的地方。 */
+/** 领取地点默认值；发布时可改成其他保管点。 */
 export const FIXED_OFFICE = "逸夫楼316";
 
 export const OFFICES = [
