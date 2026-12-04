@@ -17,6 +17,7 @@ import { HistoryPanel, AdminPanel } from "./components/ItemCards";
 import { DetailModal } from "./components/DetailModal";
 import { LostPanel } from "./components/LostPanel";
 import { MessagesPanel } from "./components/MessagesPanel";
+import { FeedbackPanel } from "./components/FeedbackPanel";
 import type { DetailAction } from "./components/DetailModal";
 import "./styles/app.css";
 function formatIdle(ms: number) {
@@ -373,6 +374,16 @@ function Workspace({
                 void markHighValue(item, highValue)
               }
               onRunMatching={() => void runMatching()}
+            />
+          )}
+          {(session.kind === "student" ||
+            session.kind === "visitor" ||
+            session.kind === "admin") && (
+            <FeedbackPanel
+              active={panel === "feedback"}
+              isAdmin={session.kind === "admin"}
+              displayName={session.name}
+              notify={notify}
             />
           )}
         </main>

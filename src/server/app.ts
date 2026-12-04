@@ -103,17 +103,37 @@ export function createApp(
     });
   });
   app.use("/api/ai", aiRouter(config, upstream));
+  app.get("/api/feedback", async (req, res) => {
+    const actor = await actorOf(req);
+    if (actor.kind !== "admin")
+      throw new HttpError(403, "只有老师可以查看反馈记录");
+    res.json({ feedback: await store.listFeedback() });
+  });
   app.post("/api/feedback", async (req, res) => {
+    const actor = await actorOf(req);
+    if (
+      actor.kind !== "student" &&
+      actor.kind !== "visitor" &&
+      actor.kind !== "admin"
+    )
+      throw new HttpError(403, "请先登录后再提交反馈");
     const message = text(req.body?.message).slice(0, 1000);
     if (!message) throw new HttpError(400, "请填写反馈内容");
-    await store.addFeedback({
+    const feedback = {
       id: randomUUID(),
-      name: text(req.body?.name).slice(0, 40),
+      name:
+        text(req.body?.name).slice(0, 40) ||
+        text(actor.name).slice(0, 40) ||
+        "同学",
       contact: text(req.body?.contact).slice(0, 80),
       message,
       createdAt: new Date().toISOString(),
-    });
-    res.json({ ok: true });
+      userId: actor.userId || "",
+      className: text(actor.className),
+      actorKind: actor.kind,
+    };
+    await store.addFeedback(feedback);
+    res.status(201).json({ ok: true, feedback });
   });
   app.get("/api/directory/students", async (req, res) => {
     const actor = await actorOf(req);

@@ -27,8 +27,16 @@ export default function Intro() {
       await api("/api/feedback", { method: "POST", json: body });
       form.reset();
       setStatus({ text: "已收到，谢谢你的反馈！", error: false });
-    } catch {
-      setStatus({ text: "提交失败，请检查拾光驿站服务连接后重试。", error: true });
+    } catch (err) {
+      const detail =
+        err instanceof Error && err.message ? err.message : "";
+      setStatus({
+        text:
+          detail.includes("登录") || detail.includes("401") || detail.includes("403")
+            ? "请先登录拾光驿站，再在站内「反馈」页提交。"
+            : "提交失败，请检查拾光驿站服务连接后重试。",
+        error: true,
+      });
     } finally {
       working.current = false;
     }
@@ -172,7 +180,8 @@ export default function Intro() {
         <h2 id="feedback-title">提交反馈</h2>
         <div className="panel">
           <p style={{ marginBottom: "16px" }}>
-            对课题、功能或体验有建议？欢迎留下反馈，我们会用于后续迭代。
+            同学登录进站后，在顶部「反馈」页提交建议；记录会保存在本站数据目录，老师可查看。
+            下方表单仅在你已登录且服务可用时生效。
           </p>
           <form className="feedback" id="feedbackForm" onSubmit={submit}>
             <label>
@@ -205,7 +214,7 @@ export default function Intro() {
               ></textarea>
             </label>
             <p className="form-hint">
-              提交后数据保存在本站服务器（需先启动拾光驿站服务）。
+              推荐先登录主站再提交；未登录会被拒绝，以便把反馈记到真实身份下。
             </p>
             <button className="btn btn-primary" type="submit">
               发送反馈

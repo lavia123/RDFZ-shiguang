@@ -137,6 +137,16 @@ export function Header({
               消息
             </button>
           )}
+          {(student || admin) && (
+            <button
+              type="button"
+              data-panel="feedback"
+              onClick={() => onPanel("feedback")}
+              className={panel === "feedback" ? "active" : ""}
+            >
+              反馈
+            </button>
+          )}
           {admin && (
             <button
               type="button"

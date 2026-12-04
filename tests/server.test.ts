@@ -480,3 +480,38 @@ describe("one-time data import", () => {
     await expect(importData(source, target)).rejects.toThrow("已有内容");
   });
 });
+describe("feedback persistence", () => {
+  it("stores student feedback and lets admin list it", async () => {
+    const created = await request(
+      "/api/feedback",
+      { message: "希望能加筛选" },
+      "student",
+    );
+    expect(created.status).toBe(201);
+    const body = (await created.json()) as {
+      feedback: { id: string; userId?: string; message: string };
+    };
+    expect(body.feedback.message).toBe("希望能加筛选");
+    expect(body.feedback.userId).toBe("stu_fixture");
+    const files = await readdir(path.join(root, "feedback"));
+    expect(files.some((name) => name.endsWith(".json"))).toBe(true);
+    const denied = await request("/api/feedback", undefined, "student");
+    expect(denied.status).toBe(403);
+    const listed = await request("/api/feedback", undefined, "admin");
+    expect(listed.status).toBe(200);
+    const data = (await listed.json()) as {
+      feedback: Array<{ message: string; userId?: string }>;
+    };
+    expect(data.feedback).toHaveLength(1);
+    expect(data.feedback[0]?.message).toBe("希望能加筛选");
+    expect(data.feedback[0]?.userId).toBe("stu_fixture");
+  });
+  it("rejects guest and kiosk feedback submissions", async () => {
+    expect(
+      (await request("/api/feedback", { message: "游客" }, "guest")).status,
+    ).toBe(403);
+    expect(
+      (await request("/api/feedback", { message: "终端" }, "kiosk")).status,
+    ).toBe(403);
+  });
+});

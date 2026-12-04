@@ -151,4 +151,8 @@ export interface Feedback {
   contact: string;
   message: string;
   createdAt: string;
+  /** 登录同学/老师的平台用户 ID；旧数据可能没有。 */
+  userId?: string;
+  className?: string;
+  actorKind?: string;
 }

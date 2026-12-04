@@ -4,4 +4,5 @@ export type Panel =
   | "history"
   | "admin"
   | "lost"
-  | "messages";
+  | "messages"
+  | "feedback";

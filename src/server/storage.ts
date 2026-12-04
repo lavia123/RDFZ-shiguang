@@ -155,6 +155,29 @@ export class FileStore {
       if (this.queues.get(id) === task) this.queues.delete(id);
     }
   }
+  async listFeedback(): Promise<Feedback[]> {
+    this.assertOpen();
+    const dir = path.join(this.root, "feedback");
+    await mkdir(dir, { recursive: true });
+    const files = (await readdir(dir)).filter((name) => name.endsWith(".json"));
+    const records = await Promise.all(
+      files.map(async (name) => {
+        try {
+          return JSON.parse(
+            await readFile(path.join(dir, name), "utf8"),
+          ) as Feedback;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return records
+      .filter((entry): entry is Feedback => !!entry && !!entry.id && !!entry.message)
+      .sort(
+        (a, b) =>
+          b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id),
+      );
+  }
   async addFeedback(entry: Feedback) {
     this.assertOpen();
     const key = "feedback";
@@ -164,6 +187,7 @@ export class FileStore {
       .then(async () => {
         if (this.compromised) throw this.compromised;
         const dir = path.join(this.root, "feedback");
+        await mkdir(dir, { recursive: true });
         await atomicWrite(path.join(dir, `${entry.id}.json`), entry);
         const files = (await readdir(dir)).filter((name) =>
           name.endsWith(".json"),
