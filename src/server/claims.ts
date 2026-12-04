@@ -67,7 +67,7 @@ async function resolveClaimant(
 export function registerClaimRoutes(app: Express, ctx: ClaimContext) {
   app.post("/api/items/:id/claim", async (req, res) => {
     const actor = await ctx.actorOf(req);
-    if (actor.kind !== "student" || !actor.userId)
+    if ((actor.kind !== "student" && actor.kind !== "visitor") || !actor.userId)
       throw new HttpError(403, "只有学生本人可以登记。这台电脑不能领取。");
     const record = await ctx.store.mutate(text(req.params.id), (current) => {
       const next = requireRecord(current);
@@ -103,7 +103,7 @@ export function registerClaimRoutes(app: Express, ctx: ClaimContext) {
   });
   app.post("/api/items/:id/intent", async (req, res) => {
     const actor = await ctx.actorOf(req);
-    if (actor.kind !== "student" || !actor.userId)
+    if ((actor.kind !== "student" && actor.kind !== "visitor") || !actor.userId)
       throw new HttpError(403, "只有学生可以来说这是我的");
     const record = await ctx.store.mutate(text(req.params.id), (current) => {
       const next = requireRecord(current);
@@ -274,7 +274,7 @@ export function registerClaimRoutes(app: Express, ctx: ClaimContext) {
   /** 学生：物品已领取后联系管理员（冒领申诉）。 */
   app.post("/api/items/:id/contact-admin", async (req, res) => {
     const actor = await ctx.actorOf(req);
-    if (actor.kind !== "student" || !actor.userId)
+    if ((actor.kind !== "student" && actor.kind !== "visitor") || !actor.userId)
       throw new HttpError(403, "需要学生登录后才能联系管理员");
     const option = text(req.body?.option) || CLAIM_DISPUTE_OPTION;
     if (option !== CLAIM_DISPUTE_OPTION)

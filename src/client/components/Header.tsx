@@ -21,7 +21,7 @@ export function Header({
 }: Props) {
   const admin = session.kind === "admin";
   const kiosk = session.kind === "kiosk";
-  const student = session.kind === "student";
+  const student = (session.kind === "student" || session.kind === "visitor");
   const badge = kiosk
     ? `公共终端 · ${session.stationName || "未命名站点"}`
     : admin

@@ -164,4 +164,3 @@ export async function maybeAlertHighValue(
   }
   return recipients.length;
 }
-

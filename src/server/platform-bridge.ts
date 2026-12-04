@@ -1,5 +1,5 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
-import path from "node:path";
+import {validateApplicationDataScope} from "../../sdk/data-scope.cjs";
 import type { Request } from "express";
 import { HttpError } from "./errors.js";
 import { platformScope, type PlatformScope } from "./platform-scope.js";
@@ -9,13 +9,16 @@ interface HostContext {
   isAuthor?: boolean;
   sourceId: string;
   opusRootDir: string;
-  studentEntry?: unknown;
+  studentEntry?: {dataMode:"class"|"shared";guestEnabled:boolean};
   dataScope?: {
+    mode: "class" | "shared";
+    classId: string | null;
     schoolId: string;
     dataRoot: string;
     classIds?: string[] | null;
   };
   student?: {
+    kind: "student" | "guest";
     studentId: string;
     name: string;
     schoolId: string;
@@ -65,75 +68,35 @@ export function readPlatformScope(
     source = env.RDFZ_LESSON_ID,
     root = env.RDFZ_OPUS_ROOT,
     schools = env.RDFZ_SCHOOL_DATA_ROOT;
-  if (
-    !source ||
-    !root ||
-    !schools ||
-    c?.sourceId !== source ||
-    c.opusRootDir !== root ||
-    !c.studentEntry ||
-    !d ||
-    !raw.requestId ||
-    !/^[-a-zA-Z0-9_]+$/.test(source) ||
-    !/^[-a-zA-Z0-9_]+$/.test(d.schoolId) ||
-    (d.dataRoot !== root &&
-      d.dataRoot !== path.join(schools, d.schoolId, "lesson-data", source)) ||
-    (d.classIds !== null &&
-      (!Array.isArray(d.classIds) ||
-        !d.classIds.every((x) => typeof x === "string")))
-  )
-    throw new HttpError(403, "课件尚未配置有效的平台学生入口");
+  if (!source || !root || !schools || c?.sourceId!==source || c.opusRootDir!==root || !c.studentEntry || !raw.requestId)
+    throw new HttpError(403,"课件尚未配置有效的平台学生入口");
+  try { validateApplicationDataScope(c,source,root,schools); }
+  catch { throw new HttpError(403,"平台数据范围无效"); }
   if (
     !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
     !raw.security?.isTrustedOrigin
   )
     throw new HttpError(403, "请求来源无效");
+  if(!d) return {requestId:raw.requestId,actor:{kind:"guest"},schoolId:"",dataRoot:"",classIds:[],signal};
   const actor: PlatformScope["actor"] = { kind: "guest" };
   if (c.teacher) {
-    if (
-      !c.teacher.userId ||
-      !Array.isArray(c.teacher.classes) ||
-      c.teacher.classIds === null ||
-      !c.teacher.classIds.length ||
-      c.teacher.classIds.some(
-        (id) => d.classIds !== null && !d.classIds!.includes(id),
-      )
-    )
-      throw new HttpError(403, "教师班级范围无效");
-    const cls = c.teacher.classes.find((x) => x.id === c.teacher!.classIds![0]);
-    if (!cls) throw new HttpError(403, "教师班级范围无效");
-    Object.assign(actor, {
-      kind: "admin",
-      userId: c.teacher.userId,
-      name: "教师",
-      classId: cls.id,
-      className: cls.name,
-    });
-  } else if (c.student) {
-    const s = c.student;
-    if (
-      !s.studentId ||
-      s.schoolId !== d.schoolId ||
-      !s.classId ||
-      (d.classIds !== null && !d.classIds.includes(s.classId))
-    )
-      throw new HttpError(403, "学生不在此入口的使用范围内");
-    Object.assign(actor, {
-      kind: "student",
-      userId: s.studentId,
-      name: s.name,
-      classId: s.classId,
-      className: s.className ?? "",
-    });
+    if(!c.teacher.userId || !Array.isArray(c.teacher.classes))throw new HttpError(403,"教师身份无效");
+    const cls=c.teacher.classes[0];
+    Object.assign(actor,{kind:"admin",userId:c.teacher.userId,name:"教师",classId:cls?.id,className:cls?.name??""});
+  } else if(c.student) {
+    const s=c.student;
+    if(!s.studentId)throw new HttpError(403,"学生身份无效");
+    Object.assign(actor,{kind:s.kind==="guest"?"visitor":"student",userId:s.studentId,name:s.name,classId:s.classId??undefined,className:s.className??""});
   }
   return {
     requestId: raw.requestId,
     actor,
     schoolId: d.schoolId,
+    mode: d.mode,
     dataRoot: d.dataRoot,
     classIds: d.classIds!,
     canManageSchoolRecords: Boolean(
-      c.teacher && c.isAuthor === true && d.dataRoot === root,
+      c.teacher && d.mode === "shared",
     ),
     signal,
   };
