@@ -30,7 +30,9 @@ function ownsMessage(
   return (
     actor.kind === "admin" &&
     msg.recipientUserId === SCHOOL_ADMIN_MAILBOX &&
-    (kind === "claim_dispute" || kind === "high_value_alert")
+    (kind === "claim_dispute" ||
+      kind === "high_value_alert" ||
+      kind === "cleanup_alert")
   );
 }
 

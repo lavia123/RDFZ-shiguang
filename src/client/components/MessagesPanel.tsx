@@ -17,6 +17,8 @@ function titleOf(msg: MatchMessageView, isAdmin: boolean) {
     return msg.title || msg.option || "同学联系管理员";
   if (msg.kind === "high_value_alert")
     return msg.title || "可能的高价值物品";
+  if (msg.kind === "cleanup_alert")
+    return msg.title || "逾期清理提醒";
   return isAdmin ? "配对提醒" : "可能是你要找的物品";
 }
 

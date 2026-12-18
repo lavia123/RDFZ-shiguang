@@ -297,7 +297,7 @@ describe("API behavior and file boundaries", () => {
     });
     expect(optionalResponse.status).toBe(201);
     const optionalItem = (await optionalResponse.json()).item;
-    expect(optionalItem.office).toBe("逸夫楼316");
+    expect(optionalItem.office).toBe("高中楼316");
     expect(optionalItem.place).toBe("");
     expect(optionalItem.contact).toBe("");
     expect(

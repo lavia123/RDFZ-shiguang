@@ -4,6 +4,7 @@ import type { Item, ViewLog } from "../../shared/types";
 import { formatTime } from "../utils";
 import { ZoomablePhoto } from "./PhotoLightbox";
 import { api, message } from "../api";
+import { unclaimedWeeksLabel } from "../../shared/aging";
 export function StatusBadge({ item }: { item: Item }) {
   const claimed = item.status === "claimed";
   const withdrawn = item.status === "withdrawn";
@@ -28,6 +29,23 @@ export function StatusBadge({ item }: { item: Item }) {
             : "待领取"}
     </div>
   );
+}
+function AgingBadge({ item }: { item: Item }) {
+  if (item.status === "open" && item.exposureReduced) {
+    return (
+      <div className="badge badge-muted">
+        {unclaimedWeeksLabel(item.createdAt)}
+      </div>
+    );
+  }
+  if (item.status === "archived") {
+    return (
+      <div className="badge badge-muted">
+        {unclaimedWeeksLabel(item.createdAt)} · 用户端已撤下
+      </div>
+    );
+  }
+  return null;
 }
 export function ViewLogs({ logs }: { logs: ViewLog[] }) {
   if (!logs.length) return <div className="view-log-empty">没有历史查看记录</div>;
@@ -84,7 +102,7 @@ export function ItemCard({
         {item.exposureReduced ? (
           <>
             {" "}
-            <div className="badge badge-muted">曝光降低</div>
+            <AgingBadge item={item} />
           </>
         ) : null}
         <h3>{item.description}</h3>
@@ -458,7 +476,8 @@ export function AdminPanel({
                 )}
                 {item.category ? (
                   <div className="badge badge-category">{item.category}</div>
-                ) : null}
+                ) : null}{" "}
+                <AgingBadge item={item} />
                 <h3>{item.description}</h3>
                 <div className="meta">
                   {`${item.office} · ${item.place}`}

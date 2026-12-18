@@ -236,7 +236,7 @@ export function useFound(
       }
     }
   }
-  async function submit() {
+  async function submit(options?: { highValue?: boolean }) {
     if (submitting.current) return;
     if (!image && !editId) {
       notify("请先拍照或从相册选择图片");
@@ -257,6 +257,7 @@ export function useFound(
         ...form,
         office: form.office.trim() || FIXED_OFFICE,
         contact: "",
+        ...(options?.highValue ? { highValue: "true" } : {}),
       };
       for (const [key, value] of Object.entries(payload))
         data.append(key, value.trim());
@@ -265,7 +266,13 @@ export function useFound(
         editId ? `/api/items/${encodeURIComponent(editId)}` : "/api/items",
         { method: editId ? "PATCH" : "POST", body: data },
       );
-      notify(editId ? "修改已经公开" : "已经公开，别人可以来看了");
+      notify(
+        editId
+          ? "修改已经公开"
+          : options?.highValue
+            ? "已上传。贵重物品需交到老师处核对后才能领走。"
+            : "已经公开，别人可以来看了",
+      );
       reset();
       await onPublished();
     } catch (err) {

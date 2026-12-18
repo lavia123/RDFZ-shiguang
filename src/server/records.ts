@@ -151,12 +151,10 @@ export function normalizeRecord(record: ItemRecord): ItemRecord {
 export function canRead(record: ItemRecord, actor: CurrentActor): boolean {
   const row = normalizeRecord(record).item;
   if (actor.kind === "admin") return true;
+  // 逾期归档只给管理员看，用户端（含发布者）不再展示。
+  if (row.status === "archived") return false;
   if (actor.userId && actor.userId === row.owner_id) return true;
-  return (
-    isApprovedVersion(row) &&
-    row.status !== "withdrawn" &&
-    row.status !== "archived"
-  );
+  return isApprovedVersion(row) && row.status !== "withdrawn";
 }
 function toClaim(entry: DeliveryRecord): Claim {
   return {

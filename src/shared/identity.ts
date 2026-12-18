@@ -6,6 +6,9 @@ export const HIGH_VALUE_KINDS = [
   "平板",
   "耳机",
   "智能手表",
+  "钱包",
+  "相机",
+  "护照",
 ] as const;
 export type ActorKind = "guest" | "visitor" | "student" | "kiosk" | "admin";
 export interface CurrentActor {

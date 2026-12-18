@@ -24,7 +24,10 @@ export async function createBusinessRuntime(
   const scoped = mode !== "standalone";
   const store = await new FileStore(config.dataDir).acquire();
   let matching: LostMatchingHandles | undefined;
-  const aging = startAgingScheduler(store);
+  const aging = startAgingScheduler(store, {
+    dataDir: config.dataDir,
+    config,
+  });
   try {
     const review = createDefaultReviewer(config);
     const reviewer = (

@@ -7,6 +7,8 @@ import { StatusBadge, ViewLogs } from "./ItemCards";
 import { ZoomablePhoto } from "./PhotoLightbox";
 import { api, message } from "../api";
 import { CLAIM_DISPUTE_OPTION } from "../../shared/messages";
+import { FIXED_OFFICE } from "../../shared/constants";
+import { unclaimedWeeksLabel } from "../../shared/aging";
 export type DetailAction =
   | "claim"
   | "intent"
@@ -106,11 +108,15 @@ export function DetailModal({
           <DetailRow label="物品分类" value={item.category || "其他"} />
           <DetailRow label="在哪捡到的" value={item.place || "没写"} />
           <DetailRow label="发布时间" value={formatTime(item.createdAt)} />
-          <DetailRow label="领取地点" value={item.office || "逸夫楼316"} />
-          {item.exposureReduced ? (
+          <DetailRow label="领取地点" value={item.office || FIXED_OFFICE} />
+          {item.exposureReduced || item.status === "archived" ? (
             <DetailRow
-              label="曝光"
-              value="超过两周无人认领，公开列表已降低曝光"
+              label="逾期"
+              value={
+                item.status === "archived"
+                  ? `${unclaimedWeeksLabel(item.createdAt)}，已从用户端撤下`
+                  : `${unclaimedWeeksLabel(item.createdAt)}，公开列表已降低曝光`
+              }
             />
           ) : null}
           {item.contactVisible && (item.contact || item.contactValue) && (

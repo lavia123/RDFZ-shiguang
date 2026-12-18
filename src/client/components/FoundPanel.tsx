@@ -1,7 +1,8 @@
+import { useState } from "react";
 import type { FoundModel } from "../hooks/useFound";
 import { CONTACT_TYPES, FIXED_OFFICE } from "../../shared/constants";
 import { formatReviewIssue } from "../../shared/review-labels";
-import type { ReviewIssue } from "../../shared/identity";
+import { suggestHighValue, type ReviewIssue } from "../../shared/identity";
 
 function FieldIssue({
   field,
@@ -27,11 +28,17 @@ export function FoundPanel({
   m: FoundModel;
   notify: (text: string) => void;
 }) {
+  const [highValueStep, setHighValueStep] = useState<"ask" | "handoff" | null>(
+    null,
+  );
   return (
     <section className={"panel" + (active ? " active" : "")} id="panel-found">
       <div className="panel-head">
         <h1>我捡到了</h1>
-        <p>拍一张照片，写清楚是什么。领取地点默认是逸夫楼316，也可以改成实际保管的地方。</p>
+        <p>
+          拍一张照片，写清楚是什么。领取地点默认是{FIXED_OFFICE}
+          ，也可以改成实际保管的地方。
+        </p>
       </div>
       <div className="found-grid">
         <div className="camera-box">
@@ -123,6 +130,14 @@ export function FoundPanel({
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            if (
+              !m.editId &&
+              suggestHighValue(m.form.description) &&
+              !highValueStep
+            ) {
+              setHighValueStep("ask");
+              return;
+            }
             void m.submit();
           }}
         >
@@ -258,6 +273,74 @@ export function FoundPanel({
           </button>
         </form>
       </div>
+      {highValueStep === "ask" ? (
+        <div
+          className="confirm-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="highValueAskTitle"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setHighValueStep(null);
+          }}
+        >
+          <div className="confirm-card">
+            <p id="highValueAskTitle">
+              您提交的是贵重物品，是否考虑交给老师让老师帮忙上传？
+            </p>
+            <div className="confirm-actions">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setHighValueStep(null);
+                  void m.submit({ highValue: true });
+                }}
+              >
+                否，自己上传
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setHighValueStep("handoff")}
+              >
+                是
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {highValueStep === "handoff" ? (
+        <div
+          className="confirm-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="highValueHandoffTitle"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setHighValueStep(null);
+          }}
+        >
+          <div className="confirm-card">
+            <p id="highValueHandoffTitle">请把物品交到老师处，由老师帮忙上传。</p>
+            <p className="hint" style={{ marginTop: 8 }}>
+              应送达地点：{m.form.office.trim() || FIXED_OFFICE}
+            </p>
+            <div className="confirm-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setHighValueStep(null);
+                  notify(
+                    `请交到${m.form.office.trim() || FIXED_OFFICE}，请老师帮忙上传`,
+                  );
+                }}
+              >
+                知道了
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

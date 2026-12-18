@@ -1,5 +1,5 @@
 /** 领取地点默认值；发布时可改成其他保管点。 */
-export const FIXED_OFFICE = "逸夫楼316";
+export const FIXED_OFFICE = "高中楼316";
 
 export const OFFICES = [
   "学生事务中心失物招领处",

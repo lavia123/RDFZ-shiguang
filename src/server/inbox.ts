@@ -9,6 +9,7 @@ import {
   SCHOOL_ADMIN_MAILBOX,
 } from "../shared/messages.js";
 import { suggestHighValue } from "../shared/identity.js";
+import { unclaimedWeeksLabel } from "../shared/aging.js";
 import { DEEPSEEK_MODEL, DEEPSEEK_URL } from "./config.js";
 
 /** 管理员收件人：始终含校级共享信箱；本地/试用再叠加夹具名单。 */
@@ -163,4 +164,47 @@ export async function maybeAlertHighValue(
     });
   }
   return recipients.length;
+}
+
+/** 逾期降曝光/归档后提醒管理员清理；同一阶段同一帖只提醒一次。 */
+export async function notifyAdminsItemCleanup(
+  dataDir: string,
+  config: Config,
+  item: {
+    id: string;
+    description: string;
+    createdAt: string;
+    phase: "exposure" | "archive";
+  },
+  now = Date.now(),
+) {
+  const weeksLabel = unclaimedWeeksLabel(item.createdAt, now);
+  const batchId = `cleanup_${item.phase}_${item.id}`;
+  const store = await new MessageStore(dataDir).init();
+  const existing = await store.list();
+  const recipients = adminRecipientIds(config);
+  let sent = 0;
+  for (const recipientUserId of recipients) {
+    if (
+      existing.some(
+        (msg) =>
+          msg.recipientUserId === recipientUserId && msg.batchId === batchId,
+      )
+    )
+      continue;
+    await createInboxMessage(dataDir, {
+      kind: "cleanup_alert",
+      recipientUserId,
+      itemId: item.id,
+      title:
+        item.phase === "archive" ? "逾期未认领需清理" : "长期未认领已降曝光",
+      reason:
+        item.phase === "archive"
+          ? `「${item.description}」${weeksLabel}，已从用户端撤下，请管理员清理或确认处理。`
+          : `「${item.description}」${weeksLabel}，公开列表已降低曝光，请留意后续清理。`,
+      batchId,
+    });
+    sent += 1;
+  }
+  return sent;
 }

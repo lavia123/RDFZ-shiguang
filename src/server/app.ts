@@ -18,7 +18,7 @@ import { aiRouter } from "./ai.js";
 import { registerFoundRoutes } from "./found-write.js";
 import { createDefaultReviewer } from "./moderation/review.js";
 import { registerClaimRoutes } from "./claims.js";
-import { archiveStaleOpenItems } from "./aging.js";
+import { runAgingPass } from "./aging.js";
 import {
   isApprovedVersion,
   sanitizeActor,
@@ -152,7 +152,10 @@ export function createApp(
   });
   app.get("/api/items", async (req, res) => {
     const actor = await actorOf(req);
-    await archiveStaleOpenItems(store);
+    await runAgingPass(store, Date.now(), {
+      dataDir: config.dataDir,
+      config,
+    });
     const items = (await store.list())
       .filter((record) => canRead(record, actor))
       .map((record) => publicItem(record, actor))

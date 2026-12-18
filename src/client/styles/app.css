@@ -1228,6 +1228,36 @@ img.photo-zoomable {
   line-height: 1.5;
 }
 
+.confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(26, 42, 46, 0.45);
+  backdrop-filter: blur(6px);
+}
+.confirm-card {
+  width: min(420px, 100%);
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 20px;
+  padding: 24px 22px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 14px;
+}
+.confirm-card > p {
+  margin: 0;
+  line-height: 1.55;
+  font-weight: 650;
+}
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
 .toast {
   position: fixed;
   bottom: 28px;

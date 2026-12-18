@@ -8,6 +8,7 @@ import {
   EXPOSURE_REDUCE_MS,
   shouldArchiveOpenItem,
   shouldReduceExposure,
+  unclaimedWeeksLabel,
 } from "../src/shared/aging.js";
 import { FileStore } from "../src/server/storage.js";
 import { archiveStaleOpenItems } from "../src/server/aging.js";
@@ -34,6 +35,8 @@ describe("item aging", () => {
     expect(shouldReduceExposure(twoWeeks, now)).toBe(true);
     expect(shouldArchiveOpenItem(twoWeeks, now)).toBe(false);
     expect(shouldArchiveOpenItem(month, now)).toBe(true);
+    expect(unclaimedWeeksLabel(twoWeeks, now)).toBe("已超过2周无人认领");
+    expect(unclaimedWeeksLabel(month, now)).toBe("已超过4周无人认领");
   });
 
   it("archives stale open items in the store", async () => {

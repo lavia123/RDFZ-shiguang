@@ -1,6 +1,10 @@
 /** 站内消息：配对提醒、冒领申诉、高价值提示等。 */
 
-export type InboxKind = "match" | "claim_dispute" | "high_value_alert";
+export type InboxKind =
+  | "match"
+  | "claim_dispute"
+  | "high_value_alert"
+  | "cleanup_alert";
 
 export interface MatchMessage {
   id: string;
